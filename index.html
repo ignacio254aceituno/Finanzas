@@ -4032,6 +4032,13 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--ac)}
 .zy-pal-opt.on .zy-sw{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--sw)}
 .zy-pal-opt:not(.on) .zy-sw::after{content:""}
 .zy-pal-opt.on .zy-sw::after{content:"✓"}
+/* Botones con colores normales: eliminar en rojo, confirmar en acento, cancelar neutro */
+html body .modal-confirm.danger{background:#E5484D!important;background-image:none!important;color:#fff!important;border:none!important;box-shadow:none!important}
+html body .modal-confirm.danger:active{background:#C93A3F!important}
+html body .modal-cancel{background:var(--sec)!important;color:#C9C9CF!important;border:1px solid var(--bd)!important}
+html body .swipe-delete-bg{background:#E5484D!important}
+html body button[style*="--ac-soft"]{background:var(--ac)!important;background-image:none!important;color:#080808!important}
+html body :is(.tx-del,.goal-del-btn):active{color:#F87171!important}
 </style>
 <style id="zynto-line-chart">
 .zy-lc{padding:16px 14px 12px !important}
@@ -4061,7 +4068,7 @@ function series(txs,ym){
   txs.forEach(function(t){if(!t.fecha||t.fecha.indexOf(ym)!==0)return;var d=+t.fecha.slice(8,10)-1;if(d<0||d>=n)return;(t.tipo==='ingreso'?inc:exp)[d]+=Number(t.monto)||0});
   for(var i=1;i<n;i++){inc[i]+=inc[i-1];exp[i]+=exp[i-1]}
   var now=new Date(),last=(now.getFullYear()===y&&now.getMonth()+1===m)?now.getDate():n;
-  return{n:n,last:last,inc:inc,exp:exp,y:y,m:m};
+  return{n:n,last:last,ax:Math.min(n,Math.max(last<n?Math.max(last,7):n,2)),inc:inc,exp:exp,y:y,m:m};
 }
 function curve(P){
   var n=P.length;if(n<2)return'';var dx=[],m=[],t=[],i;
@@ -4076,29 +4083,29 @@ function build(box,D){
   var mx=Math.max(1,Math.max.apply(null,D.inc.slice(0,D.last)),Math.max.apply(null,D.exp.slice(0,D.last)));
   var step=Math.pow(10,Math.floor(Math.log10(mx/4)));var q=mx/4/step;step*=q<=1?1:q<=2?2:q<=5?5:10;
   var top=Math.ceil(mx/step)*step;
-  var X=function(i){return pl+(D.n>1?i/(D.n-1)*iw:0)},Y=function(v){return pt+ih-v/top*ih};
+  var X=function(i){return pl+(D.ax>1?i/(D.ax-1)*iw:0)},Y=function(v){return pt+ih-v/top*ih};
   var g='';
   for(var v=0;v<=top+1;v+=step){g+='<line x1="'+pl+'" x2="'+(w-pr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="rgba(255,255,255,.06)" stroke-dasharray="2 5"/><text x="'+(pl-8)+'" y="'+(Y(v)+3)+'" text-anchor="end">'+short(v)+'</text>'}
-  var tk=[1,Math.round(D.n/4),Math.round(D.n/2),Math.round(D.n*3/4),D.n];
-  tk.forEach(function(d,k){if(k&&tk[k-1]===d)return;g+='<text x="'+X(d-1)+'" y="'+(h-6)+'" text-anchor="'+(d===1?'start':d===D.n?'end':'middle')+'">'+d+'</text>'});
+  var tk=D.ax<=8?Array.apply(null,Array(D.ax)).map(function(_,k){return k+1}):[1,Math.round(D.ax/4),Math.round(D.ax/2),Math.round(D.ax*3/4),D.ax];
+  tk.forEach(function(d,k){if(k&&tk[k-1]===d)return;g+='<text x="'+X(d-1)+'" y="'+(h-6)+'" text-anchor="'+(d===1?'start':d===D.ax?'end':'middle')+'">'+d+'</text>'});
   function pts(a){var r=[];for(var i=0;i<D.last;i++)r.push([+X(i).toFixed(1),+Y(a[i]).toFixed(1)]);return r}
   var pi=pts(D.inc),pe=pts(D.exp),di=curve(pi),de=curve(pe);
   function area(P,d,id){return P.length<2?'':'<path d="'+d+'L'+P[P.length-1][0]+','+Y(0)+'L'+P[0][0]+','+Y(0)+'Z" fill="url(#'+id+')"/>'}
   box.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" height="'+h+'"><defs>'
    +'<filter id="zyGlow" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>'
-   +'<linearGradient id="zyAi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:\'+B+\'" stop-opacity=".16"/><stop offset="1" style="stop-color:\'+B+\'" stop-opacity="0"/></linearGradient>'
-   +'<linearGradient id="zyAe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:\'+V+\'" stop-opacity=".14"/><stop offset="1" style="stop-color:\'+V+\'" stop-opacity="0"/></linearGradient></defs>'
+   +'<linearGradient id="zyAi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:'+B+'" stop-opacity=".16"/><stop offset="1" style="stop-color:'+B+'" stop-opacity="0"/></linearGradient>'
+   +'<linearGradient id="zyAe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:'+V+'" stop-opacity=".14"/><stop offset="1" style="stop-color:'+V+'" stop-opacity="0"/></linearGradient></defs>'
    +g+area(pi,di,'zyAi')+area(pe,de,'zyAe')
-   +'<path class="gl" d="'+de+'" style="stroke:\'+V+\'"/><path class="gl" d="'+di+'" style="stroke:\'+B+\'"/>'
-   +'<path class="ln dr" pathLength="1" d="'+de+'" style="stroke:\'+V+\'"/><path class="ln dr" pathLength="1" d="'+di+'" style="stroke:\'+B+\'"/>'
+   +'<path class="gl" d="'+de+'" style="stroke:'+V+'"/><path class="gl" d="'+di+'" style="stroke:'+B+'"/>'
+   +'<path class="ln dr" pathLength="1" d="'+de+'" style="stroke:'+V+'"/><path class="ln dr" pathLength="1" d="'+di+'" style="stroke:'+B+'"/>'
    +'<line class="cx" y1="'+pt+'" y2="'+(pt+ih)+'" stroke="rgba(255,255,255,.22)" stroke-dasharray="3 4" opacity="0"/>'
-   +'<circle class="di" r="4" fill="#0a0a0f" style="stroke:\'+B+\'" stroke-width="2" opacity="0"/><circle class="de" r="4" fill="#0a0a0f" style="stroke:\'+V+\'" stroke-width="2" opacity="0"/>'
+   +'<circle class="di" r="4" fill="#0a0a0f" style="stroke:'+B+'" stroke-width="2" opacity="0"/><circle class="de" r="4" fill="#0a0a0f" style="stroke:'+V+'" stroke-width="2" opacity="0"/>'
    +'<rect class="hit" x="'+pl+'" y="0" width="'+iw+'" height="'+h+'" fill="transparent"/></svg><div class="zy-tip"></div>';
   var svg=box.firstChild,tip=box.lastChild,cx=svg.querySelector('.cx'),ci=svg.querySelector('.di'),ce=svg.querySelector('.de'),hit=svg.querySelector('.hit');
   var MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
   function move(e){
     var r=svg.getBoundingClientRect(),x=(e.clientX-r.left)*(w/r.width);
-    var i=Math.max(0,Math.min(D.last-1,Math.round((x-pl)/iw*(D.n-1))));var px=X(i);
+    var i=Math.max(0,Math.min(D.last-1,Math.round((x-pl)/iw*(D.ax-1))));var px=X(i);
     cx.setAttribute('x1',px);cx.setAttribute('x2',px);cx.setAttribute('opacity',1);
     ci.setAttribute('cx',px);ci.setAttribute('cy',Y(D.inc[i]));ci.setAttribute('opacity',1);
     ce.setAttribute('cx',px);ce.setAttribute('cy',Y(D.exp[i]));ce.setAttribute('opacity',1);
